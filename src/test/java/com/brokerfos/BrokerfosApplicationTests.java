@@ -1,4 +1,4 @@
-package com.spring.brokerfos;
+package com.brokerfos;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
