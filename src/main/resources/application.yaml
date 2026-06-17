@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/brokerfos_db
     username: postgres
-    password: db_password
+    password: TejPost@1503#J06
     driver-class-name: org.postgresql.Driver
 
   jpa:

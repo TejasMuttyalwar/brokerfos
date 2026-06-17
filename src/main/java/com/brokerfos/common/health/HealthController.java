@@ -1,5 +1,6 @@
 package com.brokerfos.common.health;
 
+import com.brokerfos.common.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -7,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
     @GetMapping("/health")
-    public String health() {
-        return "BrokerFOS backend is running";
+    public ApiResponse<String> health() {
+        return ApiResponse.success("Application is running", "BrokerFOS backend is running");
     }
 }
