@@ -1,6 +1,8 @@
 package com.brokerfos.auth.service;
 
 import com.brokerfos.auth.dto.AuthUserResponse;
+import com.brokerfos.auth.dto.LoginRequest;
+import com.brokerfos.auth.dto.LoginResponse;
 import com.brokerfos.auth.dto.RegisterRequest;
 import com.brokerfos.auth.entity.User;
 import com.brokerfos.auth.repository.UserRepository;
@@ -43,6 +45,23 @@ public class AuthService {
                 .isActive(user.getIsActive())
                 .isEmailVerified(user.getIsEmailVerified())
                 .createdAt(user.getCreatedAt())
+                .build();
+    }
+
+    public LoginResponse login(LoginRequest request) {
+        User user = userRepository.findByEmail(request.getEmail().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Invalid email or password");
+        }
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new IllegalArgumentException("User account is inactive");
+        }
+
+        return LoginResponse.builder()
+                .user(mapToAuthUserResponse(user))
                 .build();
     }
 }

@@ -1,6 +1,8 @@
 package com.brokerfos.auth.controller;
 
 import com.brokerfos.auth.dto.AuthUserResponse;
+import com.brokerfos.auth.dto.LoginRequest;
+import com.brokerfos.auth.dto.LoginResponse;
 import com.brokerfos.auth.dto.RegisterRequest;
 import com.brokerfos.auth.service.AuthService;
 import com.brokerfos.common.response.ApiResponse;
@@ -19,5 +21,11 @@ public class AuthController {
     public ApiResponse<AuthUserResponse> register(@Valid @RequestBody RegisterRequest request) {
         AuthUserResponse response = authService.register(request);
         return ApiResponse.success("User registered successfully", response);
+    }
+
+    @PostMapping("/login")
+    public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
+        LoginResponse response = authService.login(request);
+        return ApiResponse.success("Login successful", response);
     }
 }
