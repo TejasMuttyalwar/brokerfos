@@ -16,6 +16,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthUserResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.getEmail())) {
@@ -60,7 +61,11 @@ public class AuthService {
             throw new IllegalArgumentException("User account is inactive");
         }
 
+        String accessToken = jwtService.generateAccessToken(user);
+
         return LoginResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
                 .user(mapToAuthUserResponse(user))
                 .build();
     }
