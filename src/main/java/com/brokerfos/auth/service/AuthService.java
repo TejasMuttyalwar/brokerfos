@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -68,5 +70,27 @@ public class AuthService {
                 .tokenType("Bearer")
                 .user(mapToAuthUserResponse(user))
                 .build();
+    }
+    public AuthUserResponse getMe(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        return mapToAuthUserResponse(user);
+    }
+
+    public boolean isTokenValid(String token) {
+        return jwtService.isTokenValid(token);
+    }
+
+    public AuthUserResponse getMeFromToken(String token) {
+        UUID userId = jwtService.extractUserId(token);
+        return getMe(userId);
+    }
+
+    public AuthUserResponse getMeByEmail(String email) {
+        User user = userRepository.findByEmail(email.toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        return mapToAuthUserResponse(user);
     }
 }

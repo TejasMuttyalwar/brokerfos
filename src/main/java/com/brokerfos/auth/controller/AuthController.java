@@ -9,6 +9,7 @@ import com.brokerfos.common.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
 
 @RestController
 @RequestMapping("/auth")
@@ -27,5 +28,14 @@ public class AuthController {
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         LoginResponse response = authService.login(request);
         return ApiResponse.success("Login successful", response);
+    }
+
+    @GetMapping("/me")
+    public ApiResponse<AuthUserResponse> getMe(Authentication authentication) {
+        String email = authentication.getName();
+
+        AuthUserResponse response = authService.getMeByEmail(email);
+
+        return ApiResponse.success("User profile fetched successfully", response);
     }
 }
