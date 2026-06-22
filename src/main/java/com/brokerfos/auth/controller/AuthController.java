@@ -10,6 +10,9 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
+import com.brokerfos.auth.dto.RefreshTokenRequest;
+import com.brokerfos.auth.dto.RefreshTokenResponse;
+import com.brokerfos.auth.dto.LogoutRequest;
 
 @RestController
 @RequestMapping("/auth")
@@ -37,5 +40,17 @@ public class AuthController {
         AuthUserResponse response = authService.getMeByEmail(email);
 
         return ApiResponse.success("User profile fetched successfully", response);
+    }
+
+    @PostMapping("/refresh-token")
+    public ApiResponse<RefreshTokenResponse> refreshToken(@Valid @RequestBody RefreshTokenRequest request) {
+        RefreshTokenResponse response = authService.refreshToken(request);
+        return ApiResponse.success("Access token refreshed successfully", response);
+    }
+
+    @PostMapping("/logout")
+    public ApiResponse<String> logout(@Valid @RequestBody LogoutRequest request) {
+        authService.logout(request);
+        return ApiResponse.success("Logout successful", null);
     }
 }

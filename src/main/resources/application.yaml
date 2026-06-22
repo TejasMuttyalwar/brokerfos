@@ -27,3 +27,4 @@ app:
   jwt:
     secret: brokerfos_super_secret_key_1234567890
     access-token-expiration-ms: 900000
+    refresh-token-expiration-ms: 604800000

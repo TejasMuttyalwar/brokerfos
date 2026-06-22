@@ -3,13 +3,20 @@ package com.brokerfos.auth.service;
 import com.brokerfos.auth.dto.AuthUserResponse;
 import com.brokerfos.auth.dto.LoginRequest;
 import com.brokerfos.auth.dto.LoginResponse;
+import com.brokerfos.auth.dto.LogoutRequest;
+import com.brokerfos.auth.dto.RefreshTokenRequest;
+import com.brokerfos.auth.dto.RefreshTokenResponse;
 import com.brokerfos.auth.dto.RegisterRequest;
+import com.brokerfos.auth.entity.RefreshToken;
 import com.brokerfos.auth.entity.User;
+import com.brokerfos.auth.repository.RefreshTokenRepository;
 import com.brokerfos.auth.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -19,9 +26,13 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RefreshTokenRepository refreshTokenRepository;
+
+    @Value("${app.jwt.refresh-token-expiration-ms}")
+    private long refreshTokenExpirationMs;
 
     public AuthUserResponse register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(request.getEmail().toLowerCase())) {
             throw new IllegalArgumentException("Email already exists");
         }
 
@@ -39,18 +50,6 @@ public class AuthService {
         return mapToAuthUserResponse(savedUser);
     }
 
-    private AuthUserResponse mapToAuthUserResponse(User user) {
-        return AuthUserResponse.builder()
-                .id(user.getId())
-                .fullName(user.getFullName())
-                .email(user.getEmail())
-                .phone(user.getPhone())
-                .isActive(user.getIsActive())
-                .isEmailVerified(user.getIsEmailVerified())
-                .createdAt(user.getCreatedAt())
-                .build();
-    }
-
     public LoginResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail().toLowerCase())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
@@ -64,27 +63,14 @@ public class AuthService {
         }
 
         String accessToken = jwtService.generateAccessToken(user);
+        String refreshToken = createRefreshToken(user);
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
+                .refreshToken(refreshToken)
                 .tokenType("Bearer")
                 .user(mapToAuthUserResponse(user))
                 .build();
-    }
-    public AuthUserResponse getMe(UUID userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        return mapToAuthUserResponse(user);
-    }
-
-    public boolean isTokenValid(String token) {
-        return jwtService.isTokenValid(token);
-    }
-
-    public AuthUserResponse getMeFromToken(String token) {
-        UUID userId = jwtService.extractUserId(token);
-        return getMe(userId);
     }
 
     public AuthUserResponse getMeByEmail(String email) {
@@ -92,5 +78,66 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         return mapToAuthUserResponse(user);
+    }
+
+    public RefreshTokenResponse refreshToken(RefreshTokenRequest request) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(request.getRefreshToken())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid refresh token"));
+
+        if (Boolean.TRUE.equals(refreshToken.getRevoked())) {
+            throw new IllegalArgumentException("Refresh token is revoked");
+        }
+
+        if (refreshToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Refresh token is expired");
+        }
+
+        User user = refreshToken.getUser();
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new IllegalArgumentException("User account is inactive");
+        }
+
+        String accessToken = jwtService.generateAccessToken(user);
+
+        return RefreshTokenResponse.builder()
+                .accessToken(accessToken)
+                .tokenType("Bearer")
+                .build();
+    }
+
+    public void logout(LogoutRequest request) {
+        RefreshToken refreshToken = refreshTokenRepository.findByToken(request.getRefreshToken())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid refresh token"));
+
+        refreshToken.setRevoked(true);
+        refreshTokenRepository.save(refreshToken);
+    }
+
+    private String createRefreshToken(User user) {
+        String token = UUID.randomUUID().toString();
+
+        RefreshToken refreshToken = RefreshToken.builder()
+                .user(user)
+                .token(token)
+                .expiresAt(LocalDateTime.now().plusSeconds(refreshTokenExpirationMs / 1000))
+                .revoked(false)
+                .build();
+
+        refreshTokenRepository.save(refreshToken);
+
+        return token;
+    }
+
+    private AuthUserResponse mapToAuthUserResponse(User user) {
+        return AuthUserResponse.builder()
+                .id(user.getId())
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .phone(user.getPhone())
+                .isActive(user.getIsActive())
+                .isEmailVerified(user.getIsEmailVerified())
+                .createdAt(user.getCreatedAt())
+                .build();
     }
 }
