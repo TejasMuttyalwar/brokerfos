@@ -18,6 +18,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
+import com.brokerfos.auth.dto.ForgotPasswordRequest;
+import com.brokerfos.auth.dto.ForgotPasswordResponse;
+import com.brokerfos.auth.dto.ResetPasswordRequest;
+import com.brokerfos.auth.entity.PasswordResetToken;
+import com.brokerfos.auth.repository.PasswordResetTokenRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Value("${app.jwt.refresh-token-expiration-ms}")
     private long refreshTokenExpirationMs;
@@ -139,5 +145,45 @@ public class AuthService {
                 .isEmailVerified(user.getIsEmailVerified())
                 .createdAt(user.getCreatedAt())
                 .build();
+    }
+    public ForgotPasswordResponse forgotPassword(ForgotPasswordRequest request) {
+        User user = userRepository.findByEmail(request.getEmail().toLowerCase())
+                .orElseThrow(() -> new IllegalArgumentException("User not found with this email"));
+
+        String token = UUID.randomUUID().toString();
+
+        PasswordResetToken passwordResetToken = PasswordResetToken.builder()
+                .user(user)
+                .token(token)
+                .expiresAt(LocalDateTime.now().plusMinutes(15))
+                .used(false)
+                .build();
+
+        passwordResetTokenRepository.save(passwordResetToken);
+
+        return ForgotPasswordResponse.builder()
+                .resetToken(token)
+                .build();
+    }
+
+    public void resetPassword(ResetPasswordRequest request) {
+        PasswordResetToken passwordResetToken = passwordResetTokenRepository.findByToken(request.getResetToken())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid reset token"));
+
+        if (Boolean.TRUE.equals(passwordResetToken.getUsed())) {
+            throw new IllegalArgumentException("Reset token already used");
+        }
+
+        if (passwordResetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException("Reset token expired");
+        }
+
+        User user = passwordResetToken.getUser();
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        passwordResetToken.setUsed(true);
+        passwordResetTokenRepository.save(passwordResetToken);
     }
 }

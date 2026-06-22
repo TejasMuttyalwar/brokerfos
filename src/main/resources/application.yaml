@@ -5,7 +5,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/brokerfos_db
     username: postgres
-    password: TejPost@1503#J06
+    password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -25,6 +25,6 @@ server:
 
 app:
   jwt:
-    secret: brokerfos_super_secret_key_1234567890
+    secret: ${JWT_SECRET}
     access-token-expiration-ms: 900000
     refresh-token-expiration-ms: 604800000

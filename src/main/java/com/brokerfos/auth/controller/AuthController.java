@@ -1,5 +1,8 @@
 package com.brokerfos.auth.controller;
 
+import com.brokerfos.auth.dto.ForgotPasswordRequest;
+import com.brokerfos.auth.dto.ForgotPasswordResponse;
+import com.brokerfos.auth.dto.ResetPasswordRequest;
 import com.brokerfos.auth.dto.AuthUserResponse;
 import com.brokerfos.auth.dto.LoginRequest;
 import com.brokerfos.auth.dto.LoginResponse;
@@ -52,5 +55,17 @@ public class AuthController {
     public ApiResponse<String> logout(@Valid @RequestBody LogoutRequest request) {
         authService.logout(request);
         return ApiResponse.success("Logout successful", null);
+    }
+
+    @PostMapping("/forgot-password")
+    public ApiResponse<ForgotPasswordResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        ForgotPasswordResponse response = authService.forgotPassword(request);
+        return ApiResponse.success("Password reset token generated successfully", response);
+    }
+
+    @PostMapping("/reset-password")
+    public ApiResponse<String> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ApiResponse.success("Password reset successfully", null);
     }
 }
