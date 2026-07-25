@@ -93,7 +93,8 @@ public class FirmServiceImpl implements FirmService {
         }
 
         firmMapper.updateEntity(firm, request);
-        Firm updatedFirm = firmRepository.save(firm);
+//        Firm updatedFirm = firmRepository.save(firm);
+        Firm updatedFirm = firmRepository.saveAndFlush(firm);
 
         return firmMapper.toResponse(updatedFirm);
     }
