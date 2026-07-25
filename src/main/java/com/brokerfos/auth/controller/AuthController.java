@@ -9,6 +9,7 @@ import com.brokerfos.auth.dto.LoginResponse;
 import com.brokerfos.auth.dto.RegisterRequest;
 import com.brokerfos.auth.service.AuthService;
 import com.brokerfos.common.response.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -36,6 +37,7 @@ public class AuthController {
         return ApiResponse.success("Login successful", response);
     }
 
+    @SecurityRequirement(name = "bearerAuth")
     @GetMapping("/me")
     public ApiResponse<AuthUserResponse> getMe(Authentication authentication) {
         String email = authentication.getName();
